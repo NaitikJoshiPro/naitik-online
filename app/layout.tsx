@@ -60,7 +60,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${interTight.variable} ${jetbrainsMono.variable}`}>
+    // The inline script below stamps a class onto <html> before hydration, so
+    // React is told not to flag the resulting className mismatch.
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${interTight.variable} ${jetbrainsMono.variable}`}
+    >
       <head>
         {/*
           Flags motion synchronously before first paint so entrance states can

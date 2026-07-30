@@ -195,6 +195,40 @@ translates or changes text content.
 
 ---
 
+## 4b. Cameo colour
+
+The four-act palette is monochrome by construction. Colour enters as a separate, deliberately
+thin layer: one cool-to-warm spectrum of seven hues (`--l1` through `--l7`), calibrated twice,
+once for the dark acts and once for the paper act, so contrast holds on both.
+
+Rules:
+
+- Colour never touches body text, headings, or backgrounds. It appears only on markers:
+  chapter squares, layer indices, metric ticks, bullet ticks, focus bars, hover states.
+- Each section owns one hue, assigned by position. Each work card, metric cell, and stack
+  group owns one. The result is a spectrum that walks down the page rather than a set of
+  unrelated accents.
+- The only motion the colour system is allowed is the metric tick drawing itself in.
+- The status dot is the single piece of chrome with colour, and it only ever renders over the
+  near-black hero where difference blending leaves it intact.
+
+### The sensor stack
+
+The exploded view borrows its surface language from a CMOS image sensor cross-section, which
+is what an exploded plane stack already looks like. Faces are assigned by depth, not by
+meaning:
+
+- Frontmost plane: a Bayer RGGB colour filter array, the face you see while the stack is
+  flush. Hot cells are picked by a fixed hash rather than by random so server and client
+  render the same grid. A slow readout band sweeps it, disabled under reduced motion.
+- Middle planes: a fine pixel grid.
+- Base planes: sparse metal routing.
+
+Each plane's border and tint come from its own hue, so the collapsed stack reads as a die with
+a spectrum of layer edges, and the exploded state reads as a labelled process diagram.
+
+---
+
 ## 5. Typography
 
 Two families, self hosted at build time via `next/font/google`.

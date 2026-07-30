@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { systemLayers } from "@/lib/content";
+import { bayerCells, faces } from "@/lib/die";
 
 const COUNT = systemLayers.length;
+const cells = bayerCells();
 
 export function ExplodedSystem() {
   const root = useRef<HTMLElement>(null);
@@ -96,9 +98,26 @@ export function ExplodedSystem() {
                   <div
                     className="plane-wrap"
                     key={layer.id}
-                    style={{ zIndex: COUNT - i }}
+                    style={
+                      {
+                        zIndex: COUNT - i,
+                        "--layer": `var(--l${i + 1})`,
+                      } as React.CSSProperties
+                    }
                   >
-                    <div className="plane" />
+                    <div className="plane" data-face={faces[i]}>
+                      {faces[i] === "mosaic" && (
+                        <div className="die">
+                          {cells.map((c) => (
+                            <i
+                              key={c.key}
+                              data-tone={c.tone}
+                              data-hot={c.hot ? "" : undefined}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
                     <span className="plane-tag">
                       <span className="mono plane-id">{layer.id}</span>
                       <span className="plane-name">{layer.name}</span>
@@ -114,6 +133,7 @@ export function ExplodedSystem() {
                 <li
                   className={`exp-legend-item${i === focus ? " is-focus" : ""}`}
                   key={layer.id}
+                  style={{ "--layer": `var(--l${i + 1})` } as React.CSSProperties}
                 >
                   <span className="mono exp-legend-id">{layer.id}</span>
                   <div className="exp-legend-body">

@@ -15,6 +15,27 @@
 
   --gutter: clamp(1.25rem, 4vw, 3.25rem);
   --maxw: 1300px;
+
+  /* Cameo ramp. A single cool-to-warm spectrum, used sparingly: the sensor
+     stack, work card indices, metric ticks. Never for body text. */
+  --l1: #4c7dff;
+  --l2: #1f9fd8;
+  --l3: #14ab93;
+  --l4: #5bb544;
+  --l5: #d9a032;
+  --l6: #e2732f;
+  --l7: #dc4b45;
+}
+
+/* Same spectrum, pulled down for the paper act so it holds contrast. */
+[data-act="3"] {
+  --l1: #2f5fd8;
+  --l2: #0f7ba8;
+  --l3: #0c8570;
+  --l4: #3f8a2c;
+  --l5: #a9761c;
+  --l6: #b95519;
+  --l7: #b83530;
 }
 
 /* Static per-act palettes. These are the no-JS and reduced-motion path.
@@ -130,11 +151,23 @@ a {
 }
 
 .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
   font-size: 0.6875rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+/* Chapter marker. One square of the section's hue, and nothing else. */
+.eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--layer, var(--accent));
 }
 
 .mono {
@@ -609,14 +642,122 @@ a {
   margin-top: calc(var(--ph) / -2);
 }
 
-/* Orthographic isometric. No perspective, so no 3D compositing cost. */
+/* Orthographic isometric. No perspective, so no 3D compositing cost.
+   The stack reads as a CMOS die: colour filter array on the face, pixel grid
+   below it, metal routing at the base. */
 .plane {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   height: 100%;
   transform: rotateX(58deg) rotateZ(-42deg);
-  border: 1px solid var(--fg);
-  background: var(--panel);
-  opacity: 0.9;
+  border: 1px solid color-mix(in srgb, var(--layer) 62%, transparent);
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--layer) 13%, transparent),
+      transparent 62%
+    ),
+    var(--panel);
+}
+
+.plane::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+}
+
+/* Pixel array. */
+.plane[data-face="pixels"]::before {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--layer) 26%, transparent) 0 1px,
+      transparent 1px 11px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--layer) 26%, transparent) 0 1px,
+      transparent 1px 11px
+    );
+}
+
+/* Metal routing. */
+.plane[data-face="traces"]::before {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--layer) 34%, transparent) 0 1px,
+      transparent 1px 34px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--layer) 20%, transparent) 0 1px,
+      transparent 1px 68px
+    );
+}
+
+/* Bayer colour filter array on the face of the die. */
+.die {
+  position: absolute;
+  inset: 8%;
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 1px;
+}
+
+.die i {
+  display: block;
+  border-radius: 1px;
+}
+
+.die i[data-tone="r"] {
+  background: color-mix(in srgb, var(--l7) 21%, transparent);
+}
+
+.die i[data-tone="g"] {
+  background: color-mix(in srgb, var(--l4) 17%, transparent);
+}
+
+.die i[data-tone="b"] {
+  background: color-mix(in srgb, var(--l1) 23%, transparent);
+}
+
+.die i[data-hot] {
+  filter: brightness(2.4) saturate(1.3);
+}
+
+/* Sensor readout sweep. Slow enough to register as texture, not motion. */
+.plane[data-face="mosaic"]::after {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  height: 26%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--fg) 12%, transparent),
+    transparent
+  );
+  animation: readout 5.5s linear infinite;
+}
+
+@keyframes readout {
+  from {
+    transform: translateY(-130%);
+  }
+  to {
+    transform: translateY(430%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plane[data-face="mosaic"]::after {
+    display: none;
+  }
 }
 
 .plane-tag {
@@ -632,7 +773,7 @@ a {
 }
 
 .plane-id {
-  color: var(--muted);
+  color: var(--layer);
 }
 
 .plane-name {
@@ -644,7 +785,7 @@ a {
 .plane-leader {
   width: 26px;
   height: 1px;
-  background: var(--line);
+  background: color-mix(in srgb, var(--layer) 70%, transparent);
   display: block;
 }
 
@@ -656,17 +797,41 @@ a {
 }
 
 .exp-legend-item {
+  position: relative;
   display: grid;
   grid-template-columns: 2.25rem minmax(0, 1fr);
   gap: 0.75rem;
-  padding: 0.85rem 0;
+  padding: 0.85rem 0 0.85rem 0.9rem;
   border-top: 1px solid var(--line);
   transition: opacity 300ms ease;
+}
+
+/* The focus marker is the only place the hue appears at full strength. */
+.exp-legend-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.85rem;
+  bottom: 0.85rem;
+  width: 2px;
+  background: var(--layer);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-legend-item.is-focus::before {
+  transform: scaleY(1);
 }
 
 .exp-legend-id {
   color: var(--muted);
   padding-top: 0.3rem;
+  transition: color 300ms ease;
+}
+
+.exp-legend-item.is-focus .exp-legend-id {
+  color: var(--layer);
 }
 
 .exp-legend-name {
@@ -1118,4 +1283,144 @@ a {
   .contact-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+
+/* ------------------------------------------------------------------
+   Cameo colour. Each section owns one hue from the ramp, and it appears
+   only on markers, indices, and ticks. Never on body text.
+   ------------------------------------------------------------------ */
+
+main > section:nth-of-type(1) { --layer: var(--l1); }
+main > section:nth-of-type(2) { --layer: var(--l2); }
+main > section:nth-of-type(3) { --layer: var(--l3); }
+main > section:nth-of-type(4) { --layer: var(--l4); }
+main > section:nth-of-type(5) { --layer: var(--l5); }
+main > section:nth-of-type(6) { --layer: var(--l6); }
+main > section:nth-of-type(7) { --layer: var(--l7); }
+main > section:nth-of-type(8) { --layer: var(--l2); }
+
+.hero-stat:nth-child(1) { --layer: var(--l1); }
+.hero-stat:nth-child(2) { --layer: var(--l4); }
+.hero-stat:nth-child(3) { --layer: var(--l6); }
+
+/* A short segment of hue riding the hairline above each figure. It draws
+   itself in, which is the only motion the colour system is allowed. */
+.hero-stat,
+.impact-cell {
+  position: relative;
+}
+
+.hero-stat::before,
+.impact-cell::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 28px;
+  height: 2px;
+  background: var(--layer, var(--accent));
+  transform-origin: left center;
+}
+
+.impact-cell::before {
+  top: 0;
+}
+
+@keyframes tickIn {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.js-motion .hero-stat::before {
+  animation: tickIn 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: inherit;
+}
+
+.js-motion .impact-cell::before {
+  transform: scaleX(0);
+}
+
+.js-motion .impact-cell.is-in::before {
+  transform: scaleX(1);
+  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1) 120ms;
+}
+
+.impact-cell:nth-child(1) { --layer: var(--l1); }
+.impact-cell:nth-child(2) { --layer: var(--l2); }
+.impact-cell:nth-child(3) { --layer: var(--l3); }
+.impact-cell:nth-child(4) { --layer: var(--l4); }
+.impact-cell:nth-child(5) { --layer: var(--l5); }
+.impact-cell:nth-child(6) { --layer: var(--l6); }
+.impact-cell:nth-child(7) { --layer: var(--l7); }
+.impact-cell:nth-child(8) { --layer: var(--l2); }
+
+.work-card:nth-child(1) { --layer: var(--l1); }
+.work-card:nth-child(2) { --layer: var(--l2); }
+.work-card:nth-child(3) { --layer: var(--l3); }
+.work-card:nth-child(4) { --layer: var(--l4); }
+.work-card:nth-child(5) { --layer: var(--l5); }
+.work-card:nth-child(6) { --layer: var(--l6); }
+.work-card:nth-child(7) { --layer: var(--l7); }
+.work-card:nth-child(8) { --layer: var(--l1); }
+.work-card:nth-child(9) { --layer: var(--l3); }
+
+.work-card-top .mono:first-child {
+  color: var(--layer);
+}
+
+.work-points li::before,
+.role-points li::before {
+  background: var(--layer, var(--accent));
+  width: 8px;
+}
+
+.work-card-inner {
+  transition: border-color 320ms ease;
+}
+
+.work-card:hover .work-card-inner {
+  border-color: color-mix(in srgb, var(--layer) 55%, var(--line));
+}
+
+.work-links .link:hover {
+  color: var(--layer);
+  border-color: var(--layer);
+}
+
+.role:nth-child(1) { --layer: var(--l1); }
+.role:nth-child(2) { --layer: var(--l4); }
+.role:nth-child(3) { --layer: var(--l6); }
+.role:nth-child(4) { --layer: var(--l2); }
+
+.stack-group:nth-child(1) { --layer: var(--l1); }
+.stack-group:nth-child(2) { --layer: var(--l2); }
+.stack-group:nth-child(3) { --layer: var(--l3); }
+.stack-group:nth-child(4) { --layer: var(--l4); }
+.stack-group:nth-child(5) { --layer: var(--l5); }
+.stack-group:nth-child(6) { --layer: var(--l6); }
+
+.stack-title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.stack-title::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--layer);
+}
+
+/* The status dot is the one piece of chrome allowed a colour. It only ever
+   shows over the near-black hero, where difference blending leaves it as-is. */
+.hud-status .dot {
+  background: #3fbf6a;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #3fbf6a 25%, transparent);
 }
